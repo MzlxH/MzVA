@@ -8,7 +8,9 @@
 
 ## 下载安装
 
-不想自己构建？直接前往 [Releases 页面](https://github.com/MzlxH/MzVA/releases/latest) 下载 `MzVA_setup_v1.0.0.exe`，双击安装即可。
+**GitHub（推荐）**：前往 [Releases 页面](https://github.com/MzlxH/MzVA/releases/latest) 下载 `MzVA_setup_v1.0.0.exe`，双击安装即可。
+
+**Gitee**：由于 Gitee 单附件限制 100MB，安装包已切分为 3 个分片，放在 `gitee-release` 分支的 `release-parts/` 目录。下载全部 3 个 `.bin` 分片后，运行 `合并安装包.bat` 即可还原出 `MzVA_setup_v1.0.0.exe`。详见 [分片目录说明](https://github.com/MzlxH/MzVA/tree/gitee-release/release-parts)（Gitee 仓库对应分支同名）。
 
 > 本仓库只包含源码与构建脚本，不含第三方二进制引擎（yt-dlp / ffmpeg / Node.js）。构建时需自行放置，详见下方「准备引擎」。
 
