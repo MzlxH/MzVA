@@ -1,0 +1,12 @@
+{
+  "appName": "MzVA",
+  "author": "MzlxH",
+  "version": "1.0.0",
+  "exeName": "MzVA",
+  "shortcutName": "MzVA",
+  "repoUrl": "https://github.com/MzlxH/MzVA",
+  "installDir": "../dist/MzVA",
+  "desktopDir": "",
+  "iconPng": "brand/icon.png",
+  "iconIco": "brand/icon.ico"
+}

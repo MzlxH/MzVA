@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https: http:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0a14" />
+  <title>视频解析</title>
+  <script src="theme-init.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
+      <symbol id="i-playlist" viewBox="0 0 24 24"><path d="M4 6h12M4 12h12M4 18h7M17 15v6l5-3-5-3Z"/></symbol>
+      <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-school" viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5L2 9Z"/><path d="M6 11.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5"/><path d="M22 9v6"/></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"/></symbol>
+      <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4Z"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.53 2.87 8.37 6.84 9.73.5.1.68-.22.68-.49v-1.7c-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.62.07-.62 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.86.09-.66.35-1.12.64-1.37-2.22-.26-4.56-1.14-4.56-5.06 0-1.12.39-2.03 1.03-2.75-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.4 9.4 0 0 1 12 6.9c.85 0 1.71.12 2.51.34 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.63 1.03 2.75 0 3.93-2.34 4.8-4.57 5.05.36.32.68.95.68 1.92v2.85c0 .27.18.6.69.49A10.26 10.26 0 0 0 22 12.25C22 6.58 17.52 2 12 2Z"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+      <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+      <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3Z"/></symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1 3h6l1-3h5"/><path d="M5 5h14l2 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5l2-8Z"/></symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2.5 8.5a15 15 0 0 1 19 0"/><path d="M5.5 12a10.5 10.5 0 0 1 13 0"/><path d="M8.5 15.5a6 6 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="bg-decor" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="../../assets/icon.png" alt="视频解析图标" draggable="false" />
+      <div class="brand-text">
+        <div class="brand-line">
+          <h1 id="brandName">视频解析</h1>
+          <span class="chip-ver" id="brandVer">v1.0.0</span>
+          <span class="chip-author" id="brandAuthor">by 我的品牌</span>
+        </div>
+        <p class="brand-sub">本地解析 · 无水印 · 免费</p>
+      </div>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-tab="download"><svg><use href="#i-bolt"/></svg><span>解析下载</span></button>
+      <button class="tab" data-tab="batch"><svg><use href="#i-playlist"/></svg><span>批量解析</span></button>
+      <button class="tab" data-tab="history"><svg><use href="#i-history"/></svg><span>下载历史</span></button>
+      <button class="tab" data-tab="guide"><svg><use href="#i-school"/></svg><span>使用教程</span></button>
+      <button class="tab" data-tab="about"><svg><use href="#i-info"/></svg><span>关于</span></button>
+    </nav>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="btnTheme" title="切换到浅色模式" aria-label="切换到浅色模式"><svg><use href="#i-sun"/></svg></button>
+      <button class="icon-btn" id="btnOpenDir" title="打开下载目录"><svg><use href="#i-folder"/></svg></button>
+      <button class="icon-btn" id="btnSettings" title="设置"><svg><use href="#i-gear"/></svg></button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="content">
+
+      <!-- 解析下载 -->
+      <div class="view active" id="view-download">
+        <div class="hero card">
+          <div class="hero-glow"></div>
+          <div class="hero-head">
+            <div>
+              <span class="eyebrow">Video Parser · 本地引擎</span>
+              <h2 class="hero-title"><span id="heroName">视频解析</span><span class="hero-ver" id="heroVer">v1.0.0</span></h2>
+              <p class="hero-sub">复制链接，一键解析全网高清视频，无水印保存到本地</p>
+            </div>
+            <div class="hero-tags">
+              <span class="tag"><svg><use href="#i-check"/></svg>抖音 / 快手 / B站 / 西瓜 / 小红书 / 微博</span>
+              <span class="tag"><svg><use href="#i-check"/></svg>YouTube / TikTok / Instagram 等 1000+ 平台</span>
+            </div>
+          </div>
+
+          <div class="url-bar">
+            <div class="url-input-wrap">
+              <svg class="url-ico"><use href="#i-link"/></svg>
+              <input id="urlInput" type="text" placeholder="粘贴视频链接或分享文案，自动识别其中的 http 链接（抖音 / 快手 / B站 / 西瓜 / 小红书…）" spellcheck="false" autocomplete="off" />
+              <button class="ghost-btn" id="btnPaste" title="粘贴"><svg><use href="#i-clipboard"/></svg><span>粘贴</span></button>
+            </div>
+            <button class="primary-btn" id="btnParse"><svg><use href="#i-search"/></svg><span>解析</span></button>
+          </div>
+          <p class="hint">支持直接粘贴视频链接，也支持粘贴抖音等平台的整段分享文本（自动识别其中的 http 链接）；批量任务请切换到「批量解析」。解析全程在本地完成，不上传任何链接。</p>
+        </div>
+
+        <div class="card platform-card" id="platformCard">
+          <div class="platform-head">
+            <div>
+              <h3 class="platform-title"><svg><use href="#i-film"/></svg>支持平台</h3>
+              <p class="platform-sub">粘贴链接或分享文案即可自动识别，本地解析、无水印保存；点击平台图标可进入对应官网</p>
+            </div>
+            <span class="platform-more">持续支持更多平台</span>
+          </div>
+          <div class="platform-grid" id="platformGrid"></div>
+        </div>
+
+        <div id="parseError" class="alert hidden"></div>
+
+        <div id="resultCard" class="card result hidden">
+          <div class="result-top">
+            <div class="thumb-wrap">
+              <img id="resThumb" alt="封面" referrerpolicy="no-referrer" />
+              <span class="thumb-dur" id="resDur"></span>
+            </div>
+            <div class="result-info">
+              <h3 id="resTitle"></h3>
+              <div class="meta-row">
+                <span class="meta-chip" id="resPlatform"></span>
+                <span class="meta-chip" id="resUploader"></span>
+                <span class="meta-chip" id="resViews"></span>
+              </div>
+              <div class="result-actions">
+                <button class="primary-btn" id="btnDownload"><svg><use href="#i-download"/></svg><span>下载所选画质</span></button>
+                <button class="ghost-btn" id="btnCopyUrl"><svg><use href="#i-clipboard"/></svg><span>复制链接</span></button>
+                <button class="ghost-btn" id="btnRevealDir"><svg><use href="#i-folder"/></svg><span>下载目录</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="format-section">
+            <h4><svg><use href="#i-film"/></svg>视频画质</h4>
+            <div class="fmt-list" id="videoFmts"></div>
+          </div>
+          <div class="format-section" id="audioSection">
+            <h4><svg><use href="#i-music"/></svg>纯音频</h4>
+            <div class="fmt-list" id="audioFmts"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 批量解析 -->
+      <div class="view" id="view-batch">
+        <div class="card pad">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">批量解析</h2>
+              <p class="section-sub">每行粘贴一个视频链接或分享文本（自动识别链接），解析完成后可勾选批量下载</p>
+            </div>
+          </div>
+          <textarea id="batchInput" class="textarea" placeholder="每行一个链接或一段分享文本（自动识别其中的 http 链接）：&#10;https://www.douyin.com/video/...&#10;https://www.bilibili.com/video/BV...&#10;https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
+          <div class="row gap">
+            <button class="primary-btn" id="btnBatchParse"><svg><use href="#i-search"/></svg><span>解析全部</span></button>
+            <button class="ghost-btn" id="btnBatchClear"><svg><use href="#i-trash"/></svg><span>清空</span></button>
+            <span class="batch-status" id="batchStatus"></span>
+          </div>
+        </div>
+
+        <div id="batchList" class="batch-list"></div>
+
+        <div class="batch-footer hidden" id="batchFooter">
+          <span id="batchSelectedText">已选 0 项</span>
+          <button class="primary-btn" id="btnBatchDownload"><svg><use href="#i-download"/></svg><span>下载选中任务</span></button>
+        </div>
+
+        <div class="tip-card batch-tip" id="batchTip">
+          <svg><use href="#i-bulb"/></svg>
+          <div>
+            <p class="tip-title">格式提示</p>
+            <p>• 一行只能放一个链接（或一段分享文本），多个链接请换行、每行粘贴一个。</p>
+            <p>• 多个链接写在同一行时无法全部识别（只会解析第一个链接），后面的链接会被忽略。</p>
+            <p>• 支持直接粘贴整段分享文案，软件会自动提取其中的 http 链接。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下载历史 -->
+      <div class="view" id="view-history">
+        <div class="card pad">
+          <div class="section-head">
+            <div>
+              <h2 class="section-title">下载历史</h2>
+              <p class="section-sub">最近完成的下载任务，文件仍保存在你的下载目录中</p>
+            </div>
+            <button class="ghost-btn" id="btnOpenDir2"><svg><use href="#i-folder"/></svg><span>打开下载目录</span></button>
+          </div>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+
+      <!-- 使用教程 -->
+      <div class="view" id="view-guide">
+        <div class="card pad about-head">
+          <img class="about-logo" src="../../assets/icon.png" alt="logo" draggable="false" />
+          <div>
+            <h2 class="about-title" id="aboutName">视频解析</h2>
+            <div class="about-badges">
+              <span class="chip-author" id="aboutAuthor">by 我的品牌</span>
+              <span class="chip-ver" id="aboutVer">v1.0.0</span>
+            </div>
+            <p class="about-desc">复制链接 · 一键解析 · 高清无水印下载</p>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <h3 class="block-title"><svg><use href="#i-school"/></svg>使用教程</h3>
+          <ol class="steps">
+            <li><i>1</i><div><b>复制视频链接</b><p>在抖音、快手、B站、小红书等 App 或网页中，点击「分享 → 复制链接」。</p></div></li>
+            <li><i>2</i><div><b>粘贴并解析</b><p>回到本软件，在输入框粘贴链接后点击「解析」（或按回车），几秒内即可看到封面、标题与可用画质。</p></div></li>
+            <li><i>3</i><div><b>选择画质并下载</b><p>在「视频画质」或「纯音频」中选择想要清晰度，点击「下载所选画质」。</p></div></li>
+            <li><i>4</i><div><b>查看任务与文件</b><p>右侧「任务队列」实时显示下载进度，完成后点击文件夹图标即可打开所在目录，或到「下载历史」中查看。</p></div></li>
+          </ol>
+        </div>
+
+        <div class="tip-card">
+          <svg><use href="#i-bulb"/></svg>
+          <div>
+            <p class="tip-title">小贴士</p>
+            <p>• 下载 YouTube / B站 受限视频时，可在「设置」中导入 cookies.txt 文件，并定期更新。</p>
+            <p>• 若某平台解析失败，可到「关于 → 解析引擎」点击「检查并更新 yt-dlp」后重试。</p>
+            <p>• 默认下载目录为 我的文档/下载/视频解析，可在「设置」中修改。</p>
+            <p>• 手机与电脑连接同一 Wi-Fi 后，可在「设置 → 局域网网页服务」开启手机远程下载，用手机浏览器打开显示的地址即可粘贴链接、下载并保存到手机。</p>
+          </div>
+        </div>
+
+        <p class="copyright" id="aboutCopy">@2026 视频解析</p>
+      </div>
+
+      <!-- 关于 -->
+      <div class="view" id="view-about">
+        <div class="card pad about-head">
+          <img class="about-logo" src="../../assets/icon.png" alt="logo" draggable="false" />
+          <div>
+            <h2 class="about-title" id="aboutPageName">视频解析</h2>
+            <div class="about-badges">
+              <span class="chip-author" id="aboutPageAuthor">by 我的品牌</span>
+              <span class="chip-ver" id="aboutPageVer">v1.0.0</span>
+            </div>
+            <p class="about-desc">本地解析 · 无水印 · 免费使用</p>
+          </div>
+          <div class="donate-wrap" id="donateWrap">
+            <button class="donate-btn" id="donateBtn" type="button" aria-label="打赏支持">
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.7-9.6-9A5.4 5.4 0 0 1 12 6.6 5.4 5.4 0 0 1 21.6 12C19.5 16.3 12 21 12 21z"/></svg>
+              <span>打赏</span>
+            </button>
+            <div class="donate-pop" id="donatePop" role="dialog" aria-label="打赏收款码">
+              <div class="donate-pop-title">感谢支持 · 扫码打赏</div>
+              <div class="donate-qrs">
+                <figure><img src="../../assets/donate-alipay.png" alt="支付宝收款码" draggable="false" /><figcaption>支付宝</figcaption></figure>
+                <figure><img src="../../assets/donate-wechat.png" alt="微信收款码" draggable="false" /><figcaption>微信</figcaption></figure>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <h3 class="block-title"><svg><use href="#i-info"/></svg>软件介绍</h3>
+          <p class="para"><b class="hl-strong" id="aboutPageDescName">MzVA</b> 是一款基于 <b class="hl">yt-dlp</b> 引擎开发的本地视频下载工具，支持 <b class="hl-strong">抖音、快手、B站、西瓜视频、小红书、微博、AcFun、YouTube、TikTok、Instagram、X</b> 等 1000+ 平台的视频下载与解析。</p>
+          <p class="para">软件完全在本地运行：粘贴链接即可解析出视频信息与全部可用画质，支持视频 / 纯音频下载，全程无水印，免费使用，无需注册登录；同时支持浅色 / 暗色主题、批量解析、任务队列、下载历史与手机远程下载。</p>
+          <div class="feature-grid">
+            <div class="feature"><svg><use href="#i-film"/></svg><div><b>高清无水印</b><span>原画质直下</span></div></div>
+            <div class="feature"><svg><use href="#i-bolt"/></svg><div><b>解析极速</b><span>本地引擎秒解析</span></div></div>
+            <div class="feature"><svg><use href="#i-check"/></svg><div><b>安全免费</b><span>无广告无注册</span></div></div>
+            <div class="feature"><svg><use href="#i-playlist"/></svg><div><b>多任务并发</b><span>队列管理省心</span></div></div>
+          </div>
+        </div>
+
+        <div class="card pad">
+          <h3 class="block-title"><svg><use href="#i-gear"/></svg>版本信息</h3>
+          <div class="about-kv">
+            <div><span>软件版本</span><div class="kv-actions"><b id="aboutPageVerRow">v1.0.0</b><button class="mini-btn" id="btnCheckUpdate"><svg><use href="#i-refresh"/></svg><span>检查更新</span></button></div></div>
+            <div><span>作者</span><div class="kv-actions"><b id="aboutPageAuthorRow">MzlxH</b><button class="icon-btn mini-icon" id="btnOpenRepo" title="GitHub 仓库" aria-label="打开 GitHub 仓库"><svg><use href="#i-github"/></svg></button></div></div>
+            <div><span>解析引擎</span><div class="kv-actions"><b id="setYtdlp">检测中…</b><button class="mini-btn" id="btnUpdateYtdlp"><svg><use href="#i-refresh"/></svg><span>检查并更新 yt-dlp</span></button></div></div>
+            <div><span>FFmpeg</span><b id="setFfmpeg">检测中…</b></div>
+            <div><span>下载目录</span><b id="aboutPageDir"></b></div>
+          </div>
+          <pre id="updateLog" class="update-log hidden"></pre>
+        </div>
+
+        <div class="tip-card">
+          <svg><use href="#i-bulb"/></svg>
+          <div>
+            <p class="tip-title">提示</p>
+            <p>• 解析失败时，可在本页「版本信息 → 解析引擎」点击「检查并更新 yt-dlp」升级后重试。</p>
+            <p>• 手机与电脑连接同一 Wi-Fi 后，在「设置 → 局域网网页服务」开启服务，即可用手机浏览器远程下载。</p>
+          </div>
+        </div>
+
+        <p class="copyright" id="aboutPageCopy">@2026 MzVA</p>
+      </div>
+
+    </section>
+
+    <aside class="queue">
+      <div class="queue-head">
+        <div class="queue-title"><svg><use href="#i-download"/></svg><h2>任务队列</h2><span class="queue-count" id="queueCount">0</span></div>
+        <button class="mini-btn" id="btnClearDone" title="清理已完成/失败任务">清理</button>
+      </div>
+      <div class="queue-stats" id="queueStats">并发 0/2 · 等待中</div>
+      <div class="task-list" id="taskList"></div>
+      <div class="queue-empty" id="queueEmpty">
+        <svg><use href="#i-inbox"/></svg>
+        <p>暂无下载任务</p>
+        <span>解析视频后点击下载，任务会出现在这里</span>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <div class="status-left">
+      <span class="dot" id="engineDot"></span>
+      <span id="statusEngine">解析引擎：检测中…</span>
+      <span class="sep">|</span>
+      <span id="statusFfmpeg">FFmpeg：检测中…</span>
+    </div>
+    <div class="status-right">
+      <span id="statusDir" class="ellipsis"></span>
+      <span class="sep">|</span>
+      <span id="statusAuthor">by 我的品牌</span>
+    </div>
+  </footer>
+
+  <!-- 设置弹窗 -->
+  <div class="modal hidden" id="settingsModal">
+    <div class="modal-mask" data-close="1"></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3><svg><use href="#i-gear"/></svg>设置</h3>
+        <button class="icon-btn" data-close="1" title="关闭"><svg><use href="#i-x"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <!-- 局域网网页服务（手机远程下载） -->
+        <div class="lan-box" id="lanBox">
+          <div class="lan-head">
+            <h4 class="lan-title"><svg><use href="#i-wifi"/></svg>局域网网页服务（手机远程下载）</h4>
+            <span class="lan-status" id="lanStatus">已停止</span>
+          </div>
+          <div class="lan-switch-row">
+            <div class="lan-switch-text">
+              <b>网页服务开关</b>
+              <span>关闭后手机无法访问网页版，下次启动保持此状态</span>
+            </div>
+            <label class="switch" title="网页服务开关">
+              <input type="checkbox" id="setLanEnabled" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <p class="lan-tip">手机与电脑连接同一 Wi-Fi / 局域网后，用手机浏览器打开以下任一地址：</p>
+          <div class="lan-urls" id="lanUrls"></div>
+          <p class="lan-desc">在手机网页上粘贴链接 → 选择画质 → 电脑端自动下载；完成后点「保存到手机」即可下载到手机，文件保存到手机后，电脑上的临时文件会自动清理。</p>
+          <div class="field lan-dir-field">
+            <label>下载目录（桌面端与网页端共用同一个位置）</label>
+            <div class="row">
+              <input id="setLanDir" class="input" type="text" readonly />
+              <button class="ghost-btn" id="btnLanPickDir">浏览</button>
+              <button class="primary-btn lan-save-btn" id="btnLanSaveDir">保存</button>
+            </div>
+          </div>
+          <p class="lan-current">当前保存位置：<b id="lanCurrentDir">—</b></p>
+        </div>
+        <div class="field">
+          <label>下载目录</label>
+          <div class="row">
+            <input id="setDir" class="input" type="text" readonly />
+            <button class="ghost-btn" id="btnPickDir">浏览</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>cookies.txt（可选，用于受限 / 登录可见视频）</label>
+          <div class="row">
+            <input id="setCookies" class="input" type="text" placeholder="未选择" readonly />
+            <button class="ghost-btn" id="btnPickCookies">选择</button>
+            <button class="ghost-btn" id="btnClearCookies">清除</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>同时下载任务数</label>
+          <select id="setConcurrency" class="input select">
+            <option value="1">1 个</option>
+            <option value="2">2 个</option>
+            <option value="3">3 个</option>
+            <option value="4">4 个</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>关闭窗口时</label>
+          <select id="setCloseBehavior" class="input select">
+            <option value="ask">每次询问</option>
+            <option value="background">后台运行</option>
+            <option value="quit">直接退出</option>
+          </select>
+          <p class="hint">后台运行时程序会留在系统托盘，下载任务与手机远程下载继续工作；双击托盘图标可重新打开窗口。</p>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="ghost-btn" data-close="1">取消</button>
+        <button class="primary-btn" id="btnSaveSettings"><svg><use href="#i-check"/></svg><span>保存设置</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 关闭窗口确认（与界面风格一致的自定义弹窗） -->
+  <div class="modal hidden" id="closeModal">
+    <div class="modal-mask"></div>
+    <div class="modal-panel close-panel">
+      <div class="close-head">
+        <span class="close-icon"><svg><use href="#i-info"/></svg></span>
+        <div>
+          <h3>关闭窗口后，是否让 MzVA 继续在后台运行？</h3>
+          <p>后台运行时，下载任务与手机远程下载服务会继续工作；双击系统托盘图标即可重新打开窗口。</p>
+        </div>
+      </div>
+      <label class="close-check"><input type="checkbox" id="closeRemember" />记住本次选择，不再提示</label>
+      <div class="close-actions">
+        <button class="ghost-btn" data-close-choice="cancel">取消</button>
+        <button class="ghost-btn" data-close-choice="quit">退出程序</button>
+        <button class="primary-btn" data-close-choice="background">后台运行</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastWrap" class="toast-wrap"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

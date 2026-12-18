@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.stage/
+*.log
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
+
+# 第三方引擎二进制（体积大且需用户自行下载，见 README）
+vendor/yt-dlp.exe
+vendor/ffmpeg.exe
+vendor/node.exe
+vendor/*.exe
+
+# 运行时生成
+.shortcut.vbs
+installer/Output/
+
+# 隐私数据
+cookies.txt
+*_cookies.txt
+.workbuddy-ai/

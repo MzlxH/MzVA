@@ -1,0 +1,18 @@
+{
+  "name": "video-parser",
+  "productName": "视频解析",
+  "version": "1.0.0",
+  "description": "本地视频解析下载工具",
+  "main": "src/main.js",
+  "author": "我的品牌",
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "@electron/asar": "^4.3.4",
+    "electron": "^30.0.1",
+    "resedit": "^3.1.1"
+  },
+  "dependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}

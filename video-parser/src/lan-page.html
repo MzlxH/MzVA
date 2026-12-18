@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0a14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" href="/icon.png" />
+  <link rel="apple-touch-icon" href="/icon.png" />
+  <title>{{APP_NAME}} · 手机远程下载</title>
+  <style>
+    :root {
+      --bg: #0b0a14;
+      --panel: rgba(255, 255, 255, 0.05);
+      --panel-2: rgba(255, 255, 255, 0.085);
+      --border: rgba(255, 255, 255, 0.1);
+      --border-2: rgba(255, 255, 255, 0.18);
+      --text: #eef0f8;
+      --muted: #9aa1b8;
+      --muted-2: #6f7690;
+      --a1: #ff9f43;
+      --a2: #ff3d6e;
+      --a3: #8b5cf6;
+      --grad: linear-gradient(135deg, #ff9f43 0%, #ff3d6e 52%, #8b5cf6 100%);
+      --ok: #34d399;
+      --err: #fb7185;
+      --font: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { min-height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding-bottom: calc(28px + env(safe-area-inset-bottom));
+      background-image:
+        radial-gradient(420px 320px at 100% -40px, rgba(139, 92, 246, 0.28), transparent 70%),
+        radial-gradient(380px 300px at -60px 10%, rgba(255, 159, 67, 0.2), transparent 70%),
+        radial-gradient(420px 320px at 50% 100%, rgba(255, 61, 110, 0.14), transparent 70%);
+      background-attachment: fixed;
+    }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 0 14px; }
+
+    header.top {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: calc(16px + env(safe-area-inset-top)) 2px 14px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+      display: block; object-fit: cover; background: rgba(255, 255, 255, 0.06);
+      box-shadow: 0 8px 22px rgba(255, 61, 110, 0.35);
+    }
+    .brand h1 { font-size: 17px; font-weight: 800; line-height: 1.2; }
+    .brand p { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .conn {
+      display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0;
+      font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.32); color: #9df0d0;
+    }
+    .conn i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px rgba(52, 211, 153, 0.9); }
+    .conn.off { background: rgba(251, 113, 133, 0.1); border-color: rgba(251, 113, 133, 0.32); color: #ffc2cc; }
+    .conn.off i { background: var(--err); box-shadow: none; }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; margin-bottom: 14px;
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.3);
+    }
+    .card-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .card-title h2 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .card-title h2 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--a1); box-shadow: 0 0 10px rgba(255, 159, 67, 0.7); }
+    .count { font-size: 11.5px; font-weight: 700; color: #ffc2cc; padding: 2px 9px; border-radius: 999px; background: rgba(255, 61, 110, 0.15); border: 1px solid rgba(255, 61, 110, 0.3); }
+
+    .input-wrap {
+      display: flex; align-items: flex-start; gap: 8px;
+      background: rgba(0, 0, 0, 0.3); border: 1px solid var(--border-2); border-radius: 14px;
+      padding: 8px 8px 8px 12px; transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    .input-wrap:focus-within { border-color: rgba(255, 159, 67, 0.65); box-shadow: 0 0 0 3px rgba(255, 159, 67, 0.12); }
+    #linkInput {
+      flex: 1; min-width: 0; min-height: 46px; max-height: 120px; resize: none;
+      background: transparent; border: 0; outline: none; color: var(--text);
+      font-family: inherit; font-size: 15px; line-height: 1.5; padding: 2px 0;
+      user-select: text; -webkit-user-select: text;
+    }
+    #linkInput::placeholder { color: var(--muted-2); font-size: 13.5px; }
+    .btn-paste {
+      flex-shrink: 0; height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.06); color: var(--text); font-family: inherit; font-size: 12.5px; font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-paste:active { background: rgba(255, 255, 255, 0.12); }
+
+    .btn-primary {
+      width: 100%; height: 46px; margin-top: 12px; border: 0; border-radius: 14px;
+      background: var(--grad); color: #fff; font-family: inherit; font-size: 15px; font-weight: 700;
+      letter-spacing: 0.5px; cursor: pointer; box-shadow: 0 10px 26px rgba(255, 61, 110, 0.32);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+    .btn-primary:active { transform: scale(0.985); }
+    .btn-primary:disabled { opacity: 0.6; }
+    .hint { font-size: 11.5px; color: var(--muted-2); margin-top: 10px; line-height: 1.65; }
+
+    .alert {
+      padding: 11px 13px; border-radius: 12px; font-size: 13px; line-height: 1.6;
+      color: #ffd0d6; background: rgba(251, 113, 133, 0.1); border: 1px solid rgba(251, 113, 133, 0.32);
+      margin-top: 12px; word-break: break-word;
+    }
+    .hidden { display: none !important; }
+
+    /* 解析结果 */
+    .result-thumb {
+      width: 100%; aspect-ratio: 16 / 9; border-radius: 13px; overflow: hidden;
+      background: linear-gradient(135deg, #1b1730, #241a3a); border: 1px solid var(--border);
+      margin-bottom: 12px; position: relative;
+    }
+    .result-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .result-thumb .dur {
+      position: absolute; right: 8px; bottom: 8px; font-size: 11.5px; font-weight: 600;
+      padding: 2px 8px; border-radius: 7px; background: rgba(0, 0, 0, 0.72); color: #fff;
+    }
+    .res-title { font-size: 15.5px; font-weight: 700; line-height: 1.45; word-break: break-word; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { font-size: 11.5px; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--border); color: var(--muted); }
+    .chip.accent { color: #ffd2a8; border-color: rgba(255, 159, 67, 0.35); background: rgba(255, 159, 67, 0.1); }
+    .chip:empty { display: none; }
+
+    .fmt-title { font-size: 12.5px; font-weight: 700; color: var(--muted); margin: 16px 0 8px; }
+    .fmt-list { display: flex; flex-direction: column; gap: 8px; }
+    .fmt-row {
+      display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 13px;
+      background: rgba(255, 255, 255, 0.035); border: 1px solid var(--border);
+      cursor: pointer; transition: all .14s ease;
+    }
+    .fmt-row input { position: absolute; opacity: 0; pointer-events: none; }
+    .fmt-radio { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--muted-2); flex-shrink: 0; position: relative; transition: all .14s ease; }
+    .fmt-row input:checked ~ .fmt-radio { border-color: var(--a2); }
+    .fmt-row input:checked ~ .fmt-radio::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--grad); }
+    .fmt-row:has(input:checked) { border-color: rgba(255, 61, 110, 0.6); background: rgba(255, 61, 110, 0.09); }
+    .fmt-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .fmt-label { font-size: 14px; font-weight: 600; }
+    .fmt-sub { font-size: 11.5px; color: var(--muted); }
+    .fmt-size { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    /* 任务列表 */
+    .task {
+      padding: 13px; border-radius: 14px; background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border); display: flex; flex-direction: column; gap: 9px;
+    }
+    .task + .task { margin-top: 10px; }
+    .task-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .task-title { font-size: 14px; font-weight: 600; line-height: 1.45; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .task-sub { font-size: 11.5px; color: var(--muted-2); margin-top: 3px; }
+    .task-meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+    .task-meta .st { min-width: 0; word-break: break-word; }
+    .task-meta .st b { color: var(--text); font-weight: 700; }
+    .task.error .task-meta .st { color: #ffb3bd; }
+    .task.done .task-meta .st { color: #86efc9; }
+    .task.saved .task-meta .st { color: var(--muted); }
+    .progress { height: 6px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .progress i { display: block; height: 100%; border-radius: 6px; background: var(--grad); transition: width .35s ease; }
+    .task.done .progress i { background: linear-gradient(90deg, #34d399, #10b981); }
+    .task.error .progress i { background: linear-gradient(90deg, #fb7185, #ef4444); }
+    .task.paused .progress i { background: linear-gradient(90deg, #6f7690, #9aa1b8); }
+
+    .btn-save {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      height: 44px; border-radius: 13px; text-decoration: none; color: #fff; font-size: 14.5px; font-weight: 700;
+      background: linear-gradient(135deg, #22c55e, #10b981); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+      transition: transform .12s ease, opacity .12s ease;
+    }
+    .btn-save:active { transform: scale(0.985); }
+    .btn-save.sending { opacity: 0.65; pointer-events: none; }
+    .btn-cancel {
+      align-self: flex-end; height: 32px; padding: 0 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: rgba(255, 255, 255, 0.05);
+      color: var(--muted); font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .btn-cancel:active { background: rgba(255, 255, 255, 0.1); }
+    .empty { text-align: center; color: var(--muted-2); font-size: 13px; padding: 22px 8px; }
+    .saved-note {
+      display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #86efc9;
+      padding: 9px 11px; border-radius: 11px; background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.24);
+    }
+    .saved-note svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .steps { display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; color: #c6cbdc; line-height: 1.7; }
+    .steps div { display: flex; gap: 9px; align-items: flex-start; }
+    .steps i {
+      width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; margin-top: 2px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-style: normal; font-size: 11px; font-weight: 800; color: #fff; background: var(--grad);
+    }
+    footer { text-align: center; font-size: 11px; color: var(--muted-2); padding: 6px 0 10px; letter-spacing: 0.4px; }
+
+    .toast-wrap { position: fixed; left: 0; right: 0; bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; justify-content: center; pointer-events: none; z-index: 99; padding: 0 16px; }
+    .toast {
+      max-width: 100%; padding: 11px 16px; border-radius: 12px; font-size: 13px; color: var(--text);
+      background: rgba(24, 20, 42, 0.96); border: 1px solid var(--border-2);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5); animation: tin .2s ease;
+    }
+    .toast.ok { border-color: rgba(52, 211, 153, 0.45); }
+    .toast.err { border-color: rgba(251, 113, 133, 0.5); }
+    @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .spin { width: 16px; height: 16px; border: 2px solid rgba(255, 255, 255, 0.35); border-top-color: #fff; border-radius: 50%; animation: sp .8s linear infinite; }
+    @keyframes sp { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <img class="logo" id="logo" src="/icon.png" alt="{{APP_NAME}}图标" draggable="false" />
+        <div>
+          <h1 id="appName">{{APP_NAME}}</h1>
+          <p>手机远程下载 · 电脑端自动保存</p>
+        </div>
+      </div>
+      <span class="conn" id="conn"><i></i><span id="connText">已连接电脑</span></span>
+    </header>
+
+    <!-- 解析 -->
+    <section class="card">
+      <div class="card-title">
+        <h2><span class="dot"></span>粘贴链接解析</h2>
+      </div>
+      <div class="input-wrap">
+        <textarea id="linkInput" rows="2" placeholder="粘贴视频链接或分享文案（抖音 / 快手 / B站 / 小红书…）" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <button class="btn-paste" id="btnPaste" type="button">粘贴</button>
+      </div>
+      <button class="btn-primary" id="btnParse" type="button"><span id="btnParseText">解析链接</span></button>
+      <div class="alert hidden" id="parseError"></div>
+      <p class="hint">支持整段分享文案，自动识别其中的 http 链接；解析和下载都在电脑上完成，手机只负责操作和接收文件。</p>
+    </section>
+
+    <!-- 解析结果 -->
+    <section class="card hidden" id="resultCard">
+      <div class="result-thumb" id="thumbWrap">
+        <img id="resThumb" alt="封面" referrerpolicy="no-referrer" />
+        <span class="dur" id="resDur"></span>
+      </div>
+      <div class="res-title" id="resTitle"></div>
+      <div class="chips">
+        <span class="chip accent" id="resPlatform"></span>
+        <span class="chip" id="resUploader"></span>
+        <span class="chip" id="resViews"></span>
+      </div>
+      <div class="fmt-title">选择画质</div>
+      <div class="fmt-list" id="fmtList"></div>
+      <button class="btn-primary" id="btnStart" type="button"><span id="btnStartText">开始下载到电脑</span></button>
+    </section>
+
+    <!-- 任务列表 -->
+    <section class="card" id="tasksCard">
+      <div class="card-title">
+        <h2><span class="dot"></span>下载任务</h2>
+        <span class="count" id="taskCount">0</span>
+      </div>
+      <div id="taskList"><div class="empty">暂无下载任务</div></div>
+    </section>
+
+    <!-- 说明 -->
+    <section class="card">
+      <div class="card-title"><h2>使用说明</h2></div>
+      <div class="steps">
+        <div><i>1</i><span>手机与电脑连接同一 Wi-Fi / 局域网，用手机浏览器打开电脑端「设置」里显示的网址。</span></div>
+        <div><i>2</i><span>在手机网页上粘贴链接 → 选择画质 → 点「开始下载到电脑」，电脑端会自动下载。</span></div>
+        <div><i>3</i><span>下载完成后点「保存到手机」即可下载到手机；文件保存到手机后，电脑上的临时文件会自动清理。</span></div>
+      </div>
+    </section>
+
+    <footer>{{APP_NAME}} · 局域网网页服务</footer>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script>
+    'use strict';
+    var $ = function (s) { return document.querySelector(s); };
+    var parsed = null;
+    var tasks = [];
+    var tasksSig = '';
+    var toastTimer = null;
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+    function platformLabel(key) {
+      var k = String(key || '').toLowerCase();
+      var map = {
+        douyin: '抖音', bilibili: 'B站', kuaishou: '快手', xiaohongshu: '小红书', youtube: 'YouTube',
+        instagram: 'Instagram', tiktok: 'TikTok', twitter: 'X', x: 'X', weibo: '微博', vimeo: 'Vimeo',
+        generic: '通用解析', 'douyin:user': '抖音'
+      };
+      return map[k] || (key ? String(key) : '视频');
+    }
+    function fmtDuration(sec) {
+      var n = Math.floor(Number(sec) || 0);
+      if (n <= 0) return '';
+      var h = Math.floor(n / 3600), m = Math.floor((n % 3600) / 60), s = n % 60;
+      var p = function (x) { return String(x).padStart(2, '0'); };
+      return h > 0 ? h + ':' + p(m) + ':' + p(s) : m + ':' + p(s);
+    }
+    function fmtCount(n) {
+      var v = Number(n) || 0;
+      if (v <= 0) return '';
+      if (v >= 1e8) return (v / 1e8).toFixed(1) + ' 亿播放';
+      if (v >= 1e4) return (v / 1e4).toFixed(1) + ' 万播放';
+      return v + ' 播放';
+    }
+    function toast(msg, type) {
+      var wrap = $('#toastWrap');
+      var el = document.createElement('div');
+      el.className = 'toast' + (type ? ' ' + type : '');
+      el.textContent = msg;
+      wrap.innerHTML = '';
+      wrap.appendChild(el);
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { el.remove(); }, 2600);
+    }
+
+    function api(path, body) {
+      var opt = body === undefined
+        ? { cache: 'no-store' }
+        : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' };
+      return fetch(path, opt).then(function (res) {
+        return res.json().catch(function () { return null; }).then(function (j) {
+          if (!j) throw new Error('电脑端没有响应，请确认软件仍在运行');
+          return j;
+        });
+      }, function () {
+        throw new Error('连不上电脑端，请确认手机和电脑在同一 Wi-Fi 且软件已打开');
+      });
+    }
+
+    function setConn(ok) {
+      var el = $('#conn');
+      el.classList.toggle('off', !ok);
+      $('#connText').textContent = ok ? '已连接电脑' : '连接已断开';
+    }
+
+    /* ---------------- 解析 ---------------- */
+    function showParseError(msg) {
+      var el = $('#parseError');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+    function setParsing(loading) {
+      var btn = $('#btnParse');
+      btn.disabled = loading;
+      btn.innerHTML = loading ? '<span class="spin"></span><span>解析中，请稍候…</span>' : '<span id="btnParseText">解析链接</span>';
+    }
+
+    function doParse() {
+      var raw = $('#linkInput').value.trim();
+      $('#parseError').classList.add('hidden');
+      if (!raw) { toast('请先粘贴视频链接或分享文案', 'err'); $('#linkInput').focus(); return; }
+      setParsing(true);
+      api('/api/parse', { text: raw }).then(function (r) {
+        if (!r.ok) {
+          $('#resultCard').classList.add('hidden');
+          showParseError('解析失败：' + (r.error || '未知错误'));
+          return;
+        }
+        parsed = { token: r.token, data: r.data };
+        renderResult(r.data);
+      }).catch(function (e) {
+        showParseError(e.message || '解析失败');
+      }).then(function () {
+        setParsing(false);
+      });
+    }
+
+    function fmtRow(f, group) {
+      var sub = [f.vcodec, f.acodec].filter(Boolean).join(' · ') || (group === 'audio' ? 'AUDIO' : '');
+      return '<label class="fmt-row">' +
+        '<input type="radio" name="fmt" value="' + esc(f.selector) + '" data-group="' + group + '">' +
+        '<span class="fmt-radio"></span>' +
+        '<span class="fmt-main"><span class="fmt-label">' + esc(f.label) + '</span><span class="fmt-sub">' + esc(sub) + '</span></span>' +
+        '<span class="fmt-size">' + esc(f.sizeText) + '</span>' +
+        '</label>';
+    }
+
+    function renderResult(d) {
+      var card = $('#resultCard');
+      card.classList.remove('hidden');
+      $('#resTitle').textContent = d.title || '未命名视频';
+      $('#resDur').textContent = fmtDuration(d.duration);
+      $('#resPlatform').textContent = platformLabel(d.extractor);
+      $('#resUploader').textContent = d.uploader ? '作者：' + d.uploader : '';
+      $('#resViews').textContent = fmtCount(d.viewCount);
+
+      var img = $('#resThumb');
+      img.removeAttribute('src');
+      img.style.display = 'none';
+      if (d.thumbnail) {
+        img.onload = function () { img.style.display = 'block'; };
+        img.onerror = function () { img.style.display = 'none'; };
+        img.src = d.thumbnail;
+      }
+
+      var html = (d.videos || []).map(function (f) { return fmtRow(f, 'video'); }).join('');
+      if (d.audios && d.audios.length) {
+        html += '<div class="fmt-title" style="margin-top:14px">纯音频</div>' + d.audios.map(function (f) { return fmtRow(f, 'audio'); }).join('');
+      }
+      if (!html) html = '<div class="empty">该链接没有可下载的格式</div>';
+      $('#fmtList').innerHTML = html;
+
+      var radios = document.querySelectorAll('input[name=fmt]');
+      var def = null;
+      if (d.bestSelector) {
+        for (var i = 0; i < radios.length; i++) if (radios[i].value === d.bestSelector) { def = radios[i]; break; }
+      }
+      if (!def) def = radios[0] || null;
+      if (def) def.checked = true;
+
+      card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function startDownload() {
+      if (!parsed) return;
+      var sel = document.querySelector('input[name=fmt]:checked');
+      if (!sel) { toast('请选择画质', 'err'); return; }
+      var btn = $('#btnStart');
+      btn.disabled = true;
+      $('#btnStartText').textContent = '正在创建下载任务…';
+      api('/api/tasks', { token: parsed.token, selector: sel.value }).then(function (r) {
+        if (!r.ok) { toast(r.error || '创建任务失败', 'err'); return; }
+        toast('已开始下载，可在下方查看进度', 'ok');
+        refreshTasks();
+        setTimeout(function () {
+          $('#tasksCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      }).catch(function (e) {
+        toast(e.message || '网络异常', 'err');
+      }).then(function () {
+        btn.disabled = false;
+        $('#btnStartText').textContent = '开始下载到电脑';
+      });
+    }
+
+    /* ---------------- 任务列表 ---------------- */
+    var STATUS_TEXT = { queued: '排队中', downloading: '下载中', merging: '合并音视频中', paused: '已暂停', done: '已完成', error: '下载失败' };
+
+    function statusHtml(t) {
+      if (t.status === 'downloading') {
+        var right = [t.speed, t.eta ? '剩余 ' + t.eta : ''].filter(Boolean).join(' · ');
+        return '<b>' + Number(t.percent).toFixed(1) + '%</b>' + (right ? ' · ' + esc(right) : '');
+      }
+      if (t.status === 'merging') return '合并音视频中 · <b>' + Math.round(Number(t.percent) || 0) + '%</b>';
+      if (t.status === 'error') return esc(t.error || '下载失败');
+      if (t.status === 'done' && t.saved) return '已保存到手机';
+      return esc(STATUS_TEXT[t.status] || t.status);
+    }
+
+    function renderTasks() {
+      $('#taskCount').textContent = String(tasks.length);
+      var wrap = $('#taskList');
+      if (!tasks.length) { wrap.innerHTML = '<div class="empty">暂无下载任务</div>'; return; }
+      wrap.innerHTML = tasks.map(function (t) {
+        var pct = Math.max(0, Math.min(100, Number(t.percent) || 0));
+        var cls = 'task ' + t.status + (t.saved ? ' saved' : '');
+        var sub = [platformLabel(t.platform), t.sizeText].filter(Boolean).join(' · ');
+        var extra = '';
+        if (t.status === 'done' && t.saved) {
+          extra = '<div class="saved-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 5 5L20 6.5"/></svg><span>已保存到手机，电脑上的临时文件已自动清理</span></div>';
+        } else if (t.canSave) {
+          extra = '<a class="btn-save" href="/api/download?id=' + encodeURIComponent(t.id) + '" data-save="' + esc(t.id) + '">保存到手机</a>';
+        } else if (t.status === 'error') {
+          extra = '<button class="btn-cancel" data-cancel="' + esc(t.id) + '">移除</button>';
+        } else if (t.status === 'queued' || t.status === 'downloading' || t.status === 'merging' || t.status === 'paused') {
+          extra = '<button class="btn-cancel" data-cancel="' + esc(t.id) + '">取消</button>';
+        }
+        return '<div class="' + cls + '">' +
+          '<div><div class="task-title">' + esc(t.title) + '</div><div class="task-sub">' + esc(sub) + '</div></div>' +
+          '<div class="progress"><i style="width:' + (t.status === 'done' ? 100 : pct) + '%"></i></div>' +
+          '<div class="task-meta"><span class="st">' + statusHtml(t) + '</span></div>' +
+          extra +
+          '</div>';
+      }).join('');
+    }
+
+    function refreshTasks() {
+      return api('/api/tasks').then(function (r) {
+        setConn(true);
+        if (!r.ok) return;
+        var sig = JSON.stringify(r.tasks || []);
+        if (sig !== tasksSig) {
+          tasksSig = sig;
+          tasks = r.tasks || [];
+          renderTasks();
+        }
+      }).catch(function () {
+        setConn(false);
+      });
+    }
+
+    $('#taskList').addEventListener('click', function (e) {
+      var cancelBtn = e.target.closest ? e.target.closest('[data-cancel]') : null;
+      if (cancelBtn) {
+        var id = cancelBtn.getAttribute('data-cancel');
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = '处理中…';
+        api('/api/tasks/' + encodeURIComponent(id) + '/cancel', {}).then(function () {
+          toast('已取消任务');
+          refreshTasks();
+        }).catch(function (err) { toast(err.message || '操作失败', 'err'); });
+        return;
+      }
+      var saveLink = e.target.closest ? e.target.closest('[data-save]') : null;
+      if (saveLink) {
+        saveLink.classList.add('sending');
+        saveLink.textContent = '正在发送到手机…';
+        setTimeout(function () { refreshTasks(); }, 800);
+      }
+    });
+
+    /* ---------------- 绑定 ---------------- */
+    $('#btnParse').addEventListener('click', doParse);
+    $('#linkInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); doParse(); }
+    });
+    $('#btnStart').addEventListener('click', startDownload);
+    $('#btnPaste').addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function (text) {
+          if (text && text.trim()) {
+            $('#linkInput').value = text.trim();
+            $('#linkInput').focus();
+            toast('已粘贴', 'ok');
+          } else {
+            toast('剪贴板是空的', 'err');
+          }
+        }).catch(function () {
+          toast('浏览器不允许读取剪贴板，请长按输入框手动粘贴', 'err');
+          $('#linkInput').focus();
+        });
+      } else {
+        toast('请长按输入框手动粘贴', 'err');
+        $('#linkInput').focus();
+      }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) refreshTasks();
+    });
+
+    var name = $('#appName').textContent || '';
+    if (name) {
+      $('#logo').alt = name + '图标';
+    }
+
+    refreshTasks();
+    setInterval(function () { if (!document.hidden) refreshTasks(); }, 1000);
+  </script>
+</body>
+</html>
