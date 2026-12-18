@@ -6,6 +6,10 @@
 - 版本：1.0.0
 - 平台：Windows（x64）
 
+## 下载安装
+
+不想自己构建？直接前往 [Releases 页面](https://github.com/MzlxH/MzVA/releases/latest) 下载 `MzVA_setup_v1.0.0.exe`，双击安装即可。
+
 > 本仓库只包含源码与构建脚本，不含第三方二进制引擎（yt-dlp / ffmpeg / Node.js）。构建时需自行放置，详见下方「准备引擎」。
 
 ## 功能
