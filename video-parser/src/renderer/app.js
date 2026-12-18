@@ -702,22 +702,51 @@ async function updateYtdlp() {
   const btn = $('#btnUpdateYtdlp');
   const log = $('#updateLog');
   log.classList.remove('hidden');
-  log.textContent = '正在检查更新…\n';
+  log.textContent = '正在检查 yt-dlp 是否有新版本…\n';
   btn.disabled = true;
-  const off = bridge.ytdlp.onUpdateLog((s) => {
-    log.textContent += s;
-    log.scrollTop = log.scrollHeight;
-  });
   try {
-    const res = await bridge.ytdlp.update();
-    log.textContent += `\n${res.ok ? '更新完成' : '更新失败：' + (res.message || '')}\n`;
-    const info = await bridge.app.getInfo();
-    state.info = info;
-    $('#setYtdlp').textContent = info.ytdlpVersion ? `v${info.ytdlpVersion}` : '未检测到';
-    applyEngineStatus(info);
-    toast(res.ok ? 'yt-dlp 已是最新版本' : '更新失败，请检查网络', res.ok ? 'ok' : 'err');
+    // 第一步：仅检查，不更新
+    const chk = await bridge.ytdlp.checkUpdate();
+    if (!chk || chk.ok === false) {
+      log.textContent += `\n检查失败：${(chk && chk.error) || '未知错误'}\n`;
+      toast('检查 yt-dlp 版本失败，请检查网络', 'err');
+      return;
+    }
+    if (chk.upToDate) {
+      log.textContent += `yt-dlp 当前已是最新版本 ${chk.current}\n`;
+      toast(`yt-dlp 当前已是最新版本 ${chk.current}`, 'ok');
+      return;
+    }
+    // 第二步：发现新版本，弹原生确认框
+    log.textContent += `发现新版本 ${chk.latest}（当前 ${chk.current}），等待确认…\n`;
+    const yes = await bridge.dialog.confirm({
+      title: '发现 yt-dlp 新版本',
+      message: `发现 yt-dlp 新版本 ${chk.latest}，当前为 ${chk.current}。`,
+      detail: '是否立即更新到最新版本？更新需要访问 GitHub，请确保网络可用。',
+      buttons: ['暂不更新', '立即更新'],
+      defaultId: 1, cancelId: 0, confirmIndex: 1
+    });
+    if (!yes) {
+      log.textContent += '已取消更新。\n';
+      return;
+    }
+    // 第三步：用户确认后真实执行更新
+    log.textContent += '正在更新 yt-dlp…\n';
+    const off = bridge.ytdlp.onUpdateLog((s) => {
+      log.textContent += s;
+      log.scrollTop = log.scrollHeight;
+    });
+    try {
+      const res = await bridge.ytdlp.update();
+      log.textContent += `\n${res.ok ? '更新完成' : '更新失败：' + (res.message || '')}\n`;
+      const info = await bridge.app.getInfo();
+      state.info = info;
+      applyEngineStatus(info);
+      toast(res.ok ? 'yt-dlp 已更新到最新版本' : '更新失败，请检查网络或手动更新', res.ok ? 'ok' : 'err');
+    } finally {
+      off && off();
+    }
   } finally {
-    off && off();
     btn.disabled = false;
   }
 }
@@ -768,6 +797,7 @@ async function checkAppUpdate() {
   if (!btn || btn.disabled) return;
   const label = btn.querySelector('span');
   const oldText = label ? label.textContent : '';
+  const log = $('#updateLog');
   btn.disabled = true;
   if (label) label.textContent = '检查中…';
   try {
@@ -778,12 +808,60 @@ async function checkAppUpdate() {
     }
     if (res.upToDate) {
       toast(`当前已是最新版本 v${res.current}`, 'ok');
+      if (log) { log.classList.remove('hidden'); log.textContent = `当前已是最新版本 v${res.current}\n`; }
       return;
     }
-    toast(`发现新版本 v${res.latest}${res.notes ? '：' + res.notes : ''}`, 'ok');
-    if (res.url && /^https?:\/\//i.test(res.url)) {
-      try { await bridge.shell.openExternal(res.url); } catch {}
+    // 发现新版本，弹原生确认框
+    const detailLines = ['是否立即下载并安装最新版本？'];
+    if (res.assetName) detailLines.push(`安装包：${res.assetName}${res.assetSize ? '（' + (res.assetSize / 1024 / 1024).toFixed(1) + ' MB）' : ''}`);
+    if (res.notes) detailLines.push(String(res.notes).slice(0, 400));
+    const yes = await bridge.dialog.confirm({
+      title: '发现新版本',
+      message: `发现 MzVA 新版本 v${res.latest}，当前为 v${res.current}。`,
+      detail: detailLines.join('\n'),
+      buttons: ['暂不更新', '立即更新'],
+      defaultId: 1, cancelId: 0, confirmIndex: 1
+    });
+    if (!yes) return;
+    // 下载安装包
+    if (!res.downloadUrl || !/^https?:\/\//i.test(res.downloadUrl)) {
+      toast('该版本未提供直接下载地址，已打开发布页', 'err');
+      if (res.url) { try { await bridge.shell.openExternal(res.url); } catch {} }
+      return;
     }
+    if (label) label.textContent = '下载中…';
+    if (log) { log.classList.remove('hidden'); log.textContent = `正在下载 v${res.latest} 安装包…\n`; }
+    const off = bridge.app.onUpdateDownloadProgress((p) => {
+      if (log && p && p.percent >= 0) {
+        log.textContent = `正在下载 v${res.latest} 安装包… ${p.percent}%（${(p.received / 1024 / 1024).toFixed(1)} / ${(p.total / 1024 / 1024).toFixed(1)} MB）\n`;
+        log.scrollTop = log.scrollHeight;
+      }
+    });
+    let dl;
+    try {
+      dl = await bridge.app.downloadUpdate(res.downloadUrl);
+    } finally {
+      off && off();
+    }
+    if (!dl || !dl.ok) {
+      toast(`下载失败：${(dl && dl.error) || '未知错误'}`, 'err');
+      if (res.url) { try { await bridge.shell.openExternal(res.url); } catch {} }
+      return;
+    }
+    // 下载完成，确认安装
+    const install = await bridge.dialog.confirm({
+      title: '下载完成',
+      message: `安装包已下载完成（${(dl.size / 1024 / 1024).toFixed(1)} MB）。`,
+      detail: '点击「立即安装」后将启动安装程序并关闭当前应用，安装完成后会自动使用新版本。',
+      buttons: ['稍后安装', '立即安装'],
+      defaultId: 1, cancelId: 0, confirmIndex: 1
+    });
+    if (!install) {
+      toast('安装包已保存到下载目录，可稍后手动安装', 'ok');
+      try { await bridge.shell.openPath(dl.path); } catch {}
+      return;
+    }
+    await bridge.app.installUpdate(dl.path);
   } catch (e) {
     toast(`检查更新失败：${e.message || e}`, 'err');
   } finally {
@@ -945,6 +1023,9 @@ function bindEvents() {
   $('#btnClearCookies').addEventListener('click', () => { $('#setCookies').value = ''; });
   $('#btnSaveSettings').addEventListener('click', saveSettings);
   $('#btnUpdateYtdlp').addEventListener('click', updateYtdlp);
+  $('#btnOpenYtdlpRepo').addEventListener('click', async () => {
+    try { await bridge.shell.openExternal('https://github.com/yt-dlp/yt-dlp'); } catch {}
+  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (!$('#closeModal').classList.contains('hidden')) chooseClose('cancel');

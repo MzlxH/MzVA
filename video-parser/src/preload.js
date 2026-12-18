@@ -29,6 +29,9 @@ contextBridge.exposeInMainWorld('api', {
     checkUpdate: () => ipcRenderer.invoke('app:checkUpdate'),
     onCloseRequest: (cb) => on('close:request', cb),
     onVisibility: (cb) => on('app:visibility', cb),
+    downloadUpdate: (url) => ipcRenderer.invoke('app:downloadUpdate', url),
+    installUpdate: (path) => ipcRenderer.invoke('app:installUpdate', path),
+    onUpdateDownloadProgress: (cb) => on('app:update-download-progress', cb),
     closeChoice: (choice, remember) => ipcRenderer.invoke('close:choice', { choice, remember: !!remember }),
     initialTheme
   },
@@ -37,7 +40,8 @@ contextBridge.exposeInMainWorld('api', {
   },
   dialog: {
     pickDir: () => ipcRenderer.invoke('dialog:pickDir'),
-    pickFile: () => ipcRenderer.invoke('dialog:pickFile')
+    pickFile: () => ipcRenderer.invoke('dialog:pickFile'),
+    confirm: (opts) => ipcRenderer.invoke('dialog:confirm', opts)
   },
   parse: {
     one: (url) => ipcRenderer.invoke('parse:one', url),
@@ -73,6 +77,7 @@ contextBridge.exposeInMainWorld('api', {
     fetch: (url) => ipcRenderer.invoke('image:fetch', url)
   },
   ytdlp: {
+    checkUpdate: () => ipcRenderer.invoke('ytdlp:checkUpdate'),
     update: () => ipcRenderer.invoke('ytdlp:update'),
     onUpdateLog: (cb) => on('ytdlp:update-log', cb)
   },

@@ -1713,27 +1713,118 @@ function compareVersions(a, b) {
   return 0;
 }
 
-// 应用自身版本检查：未配置 brand.json.updateUrl 时只报告当前版本；配置后请求 { version, url, notes } 并比较
+// 从 GitHub 仓库 releases/latest 读取最新版本信息（含安装包 asset 直链）
+async function githubLatestRelease() {
+  const m = String(BRAND.repoUrl || '').match(/github\.com\/([^/]+)\/([^/]+)/i);
+  if (!m) return null;
+  const api = `https://api.github.com/repos/${m[1]}/${m[2]}/releases/latest`;
+  const res = await fetch(api, {
+    signal: AbortSignal.timeout(15000),
+    headers: { 'User-Agent': `${BRAND.name}/${BRAND.version}`, 'Accept': 'application/vnd.github+json' }
+  });
+  if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
+  const d = await res.json();
+  const latest = String((d && d.tag_name) || '').replace(/^v/i, '');
+  let downloadUrl = '', assetName = '', assetSize = 0;
+  for (const a of (d && d.assets) || []) {
+    if (/\.(exe|msi)$/i.test(a.name || '')) {
+      downloadUrl = a.browser_download_url || '';
+      assetName = a.name || '';
+      assetSize = Number(a.size) || 0;
+      break;
+    }
+  }
+  return { latest, url: (d && d.html_url) || '', notes: (d && d.body) || '', downloadUrl, assetName, assetSize };
+}
+
+// 应用自身版本检查：优先 brand.json.updateUrl（自定义 JSON 源），否则走 GitHub Releases API
 ipcMain.handle('app:checkUpdate', async () => {
   const current = BRAND.version;
-  if (!UPDATE_URL) return { ok: true, upToDate: true, current, latest: current, configured: false };
+  if (UPDATE_URL) {
+    try {
+      const res = await fetch(UPDATE_URL, {
+        signal: AbortSignal.timeout(10000),
+        headers: { 'User-Agent': `${BRAND.name}/${current}` }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const latest = String((data && data.version) || '').replace(/^v/i, '');
+      if (!latest) throw new Error('更新源未返回版本号');
+      return {
+        ok: true, current, latest, configured: true,
+        upToDate: compareVersions(current, latest) >= 0,
+        url: (data && data.url) || '',
+        notes: (data && data.notes) || '',
+        downloadUrl: (data && data.downloadUrl) || '',
+        assetName: (data && data.assetName) || '',
+        assetSize: Number(data && data.assetSize) || 0
+      };
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e), current };
+    }
+  }
   try {
-    const res = await fetch(UPDATE_URL, {
-      signal: AbortSignal.timeout(10000),
-      headers: { 'User-Agent': `${BRAND.name}/${current}` }
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const latest = String((data && data.version) || '').replace(/^v/i, '');
-    if (!latest) throw new Error('更新源未返回版本号');
+    const rel = await githubLatestRelease();
+    if (!rel || !rel.latest) throw new Error('未获取到最新版本');
     return {
-      ok: true, current, latest, configured: true,
-      upToDate: compareVersions(current, latest) >= 0,
-      url: (data && data.url) || '',
-      notes: (data && data.notes) || ''
+      ok: true, current, latest: rel.latest, configured: true, source: 'github',
+      upToDate: compareVersions(current, rel.latest) >= 0,
+      url: rel.url, notes: rel.notes,
+      downloadUrl: rel.downloadUrl, assetName: rel.assetName, assetSize: rel.assetSize
     };
   } catch (e) {
     return { ok: false, error: String((e && e.message) || e), current };
+  }
+});
+
+// 下载更新安装包到「下载」目录，带进度事件 app:update-download-progress
+ipcMain.handle('app:downloadUpdate', async (_e, url) => {
+  try {
+    if (!/^https?:\/\//i.test(String(url || ''))) return { ok: false, error: '下载地址无效' };
+    const { Readable } = require('node:stream');
+    const { pipeline } = require('node:stream/promises');
+    let name = decodeURIComponent(String(url).split('?')[0].split('/').pop() || '') || 'MzVA_setup.exe';
+    name = name.replace(/[\\/:*?"<>|]/g, '_');
+    const dir = app.getPath('downloads');
+    fs.mkdirSync(dir, { recursive: true });
+    const dest = path.join(dir, name);
+    const res = await fetch(url, {
+      headers: { 'User-Agent': `${BRAND.name}/${BRAND.version}` },
+      signal: AbortSignal.timeout(20 * 60 * 1000)
+    });
+    if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+    const total = Number(res.headers.get('content-length') || 0);
+    let received = 0;
+    let lastPct = -1;
+    const nodeStream = Readable.fromWeb(res.body);
+    nodeStream.on('data', (c) => {
+      received += c.length;
+      const pct = total ? Math.floor(received / total * 100) : -1;
+      if (pct !== lastPct && pct >= 0 && received % (1024 * 512) < c.length) {
+        lastPct = pct;
+        send('app:update-download-progress', { received, total, percent: pct });
+      }
+    });
+    await pipeline(nodeStream, fs.createWriteStream(dest));
+    send('app:update-download-progress', { received, total, percent: 100 });
+    return { ok: true, path: dest, size: received };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+});
+
+// 运行已下载的安装包（Inno Setup 静默参数），随后退出本程序以便安装覆盖文件
+ipcMain.handle('app:installUpdate', async (_e, installerPath) => {
+  try {
+    if (!installerPath || !fs.existsSync(installerPath)) return { ok: false, error: '安装包不存在' };
+    const child = spawn(String(installerPath), ['/VERYSILENT', '/NORESTART', '/CLOSEAPPLICATIONS'], {
+      detached: true, windowsHide: true, stdio: 'ignore'
+    });
+    child.unref();
+    setTimeout(() => { try { app.quit(); } catch {} }, 1000);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
   }
 });
 
@@ -1789,6 +1880,22 @@ ipcMain.handle('dialog:pickFile', async () => {
     filters: [{ name: 'cookies.txt', extensions: ['txt'] }]
   });
   return r.canceled ? null : r.filePaths[0];
+});
+
+// 通用确认弹窗：返回 true 表示用户点了「确定/更新」
+ipcMain.handle('dialog:confirm', async (_e, opts) => {
+  const o = opts || {};
+  const r = await dialog.showMessageBox(mainWindow, {
+    type: o.type || 'question',
+    buttons: o.buttons || ['取消', '确定'],
+    defaultId: o.defaultId != null ? o.defaultId : 1,
+    cancelId: o.cancelId != null ? o.cancelId : 0,
+    title: o.title || '提示',
+    message: o.message || '',
+    detail: o.detail || '',
+    noLink: true
+  });
+  return r.response === (o.confirmIndex != null ? o.confirmIndex : 1);
 });
 
 ipcMain.handle('parse:one', async (_e, url) => {
@@ -1924,10 +2031,35 @@ ipcMain.handle('image:fetch', async (_e, url) => {
   }
 });
 
+// 仅检查 yt-dlp 是否有新版本：本地 --version 对比 GitHub releases/latest 的 tag，不执行更新
+ipcMain.handle('ytdlp:checkUpdate', async () => {
+  try {
+    const ver = await runCapture(YTDLP, ['--version'], 15000);
+    const current = ver.code === 0 ? ver.stdout.trim() : '';
+    if (!current) throw new Error('无法读取本地 yt-dlp 版本');
+    const res = await fetch('https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest', {
+      signal: AbortSignal.timeout(15000),
+      headers: { 'User-Agent': `${BRAND.name}/${BRAND.version}`, 'Accept': 'application/vnd.github+json' }
+    });
+    if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
+    const d = await res.json();
+    const latest = String((d && d.tag_name) || '').replace(/^v/i, '').trim();
+    if (!latest) throw new Error('未获取到 yt-dlp 最新版本');
+    return {
+      ok: true, current, latest,
+      upToDate: compareVersions(current, latest) >= 0,
+      url: (d && d.html_url) || 'https://github.com/yt-dlp/yt-dlp/releases/latest'
+    };
+  } catch (e) {
+    return { ok: false, error: String((e && e.message) || e) };
+  }
+});
+
 ipcMain.handle('ytdlp:update', async () => {
   return new Promise((resolve) => {
     let out = '';
-    const child = spawn(YTDLP, ['-U'], { windowsHide: true, env: ENGINE_ENV });
+    // yt-dlp -U 需要访问 GitHub，走系统代理以提升国内成功率
+    const child = spawn(YTDLP, ['-U'], { windowsHide: true, env: youtubeEnv() });
     const push = (d) => {
       const s = d.toString('utf8');
       out += s;
